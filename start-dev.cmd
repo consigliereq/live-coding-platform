@@ -20,7 +20,9 @@ echo [2/4] Устанавливаю зависимости...
 call npm install > logs\install.log 2>&1
 
 echo [3/4] Поднимаю Postgres и Redis...
-docker compose up -d > logs\infra.log 2>&1
+docker compose up -d --wait > logs\infra.log 2>&1
+call npm run db:deploy -w @lcp/api >> logs\infra.log 2>&1
+call npm run db:seed -w @lcp/api >> logs\infra.log 2>&1
 
 echo [4/4] Запускаю API, фронтенд и runner в отдельных окнах...
 start "LCP API" cmd /k "npm run dev:api > logs\api.log 2>&1"

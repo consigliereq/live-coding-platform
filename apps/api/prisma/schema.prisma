@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  INTERVIEWER
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+// Значения совпадают с типами из packages/shared
+enum Language {
+  python
+  javascript
+  java
+  cpp
+}
+
+enum SessionStatus {
+  SCHEDULED
+  ACTIVE
+  FINISHED
+}
+
+enum RunType {
+  run
+  test
+}
+
+enum RunStatus {
+  queued
+  running
+  success
+  runtime_error
+  compile_error
+  timeout
+  memory_limit
+  output_limit
+  internal_error
+}
+
+enum TestStatus {
+  passed
+  failed
+  error
+  timeout
+}
+
+enum Actor {
+  INTERVIEWER
+  CANDIDATE
+}
+
+enum Decision {
+  HIRE
+  NO_HIRE
+  MAYBE
+}
+
+model Organization {
+  id        String    @id @default(uuid())
+  name      String
+  createdAt DateTime  @default(now())
+  users     User[]
+  problems  Problem[]
+}
+
+model User {
+  id             String             @id @default(uuid())
+  email          String             @unique
+  passwordHash   String
+  name           String
+  role           UserRole           @default(INTERVIEWER)
+  organizationId String
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime           @default(now())
+  problems       Problem[]          @relation("ProblemAuthor")
+  sessions       InterviewSession[]
+  feedback       Feedback[]
+}
+
+model Problem {
+  id             String             @id @default(uuid())
+  organizationId String
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  authorId       String?
+  author         User?              @relation("ProblemAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  title          String
+  description    String             @db.Text
+  difficulty     Difficulty         @default(EASY)
+  tags           String[]
+  timeLimitMs    Int                @default(2000)
+  memoryLimitMb  Int                @default(256)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  templates      ProblemTemplate[]
+  testCases      TestCase[]
+  sessions       InterviewSession[]
+
+  @@index([organizationId])
+}
+
+model ProblemTemplate {
+  id          String   @id @default(uuid())
+  problemId   String
+  problem     Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  language    Language
+  starterCode String   @db.Text
+
+  @@unique([problemId, language])
+}
+
+model TestCase {
+  id             String       @id @default(uuid())
+  problemId      String
+  problem        Problem      @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  input          String       @db.Text
+  expectedOutput String       @db.Text
+  isHidden       Boolean      @default(false)
+  order          Int          @default(0)
+  results        TestResult[]
+
+  @@index([problemId])
+}
+
+model InterviewSession {
+  id              String        @id @default(uuid())
+  interviewerId   String
+  interviewer     User          @relation(fields: [interviewerId], references: [id])
+  problemId       String
+  problem         Problem       @relation(fields: [problemId], references: [id])
+  language        Language
+  candidateName   String?
+  candidateEmail  String?
+  inviteToken     String        @unique
+  inviteExpiresAt DateTime
+  status          SessionStatus @default(SCHEDULED)
+  startsAt        DateTime?
+  durationMin     Int           @default(60)
+  startedAt       DateTime?
+  endedAt         DateTime?
+  finalCode       String?       @db.Text
+  yjsSnapshot     Bytes?
+  createdAt       DateTime      @default(now())
+  runs            CodeRun[]
+  feedback        Feedback?
+
+  @@index([interviewerId])
+}
+
+model CodeRun {
+  id            String           @id @default(uuid())
+  sessionId     String
+  session       InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  type          RunType
+  language      Language
+  code          String           @db.Text
+  stdin         String?          @db.Text
+  status        RunStatus        @default(queued)
+  stdout        String           @default("") @db.Text
+  stderr        String           @default("") @db.Text
+  compileOutput String?          @db.Text
+  exitCode      Int?
+  timeMs        Int?
+  createdBy     Actor
+  createdAt     DateTime         @default(now())
+  testResults   TestResult[]
+
+  @@index([sessionId, createdAt])
+}
+
+model TestResult {
+  id           String     @id @default(uuid())
+  runId        String
+  run          CodeRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  testCaseId   String
+  testCase     TestCase   @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  status       TestStatus
+  actualOutput String?    @db.Text
+  stderr       String?    @db.Text
+  timeMs       Int
+
+  @@index([runId])
+}
+
+model Feedback {
+  id        String           @id @default(uuid())
+  sessionId String           @unique
+  session   InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User             @relation(fields: [authorId], references: [id])
+  notes     String           @default("") @db.Text
+  score     Int?
+  decision  Decision?
+  updatedAt DateTime         @updatedAt
+}
