@@ -1,0 +1,22 @@
+:root {
+  --bg: #0f1115;
+  --panel: #13161d;
+  --border: #262c38;
+  --text: #e6e8ec;
+  --muted: #9aa3b2;
+  --accent: #4f8cff;
+  --success: #56d364;
+  --warning: #e3b341;
+  --danger: #ff7b72;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+
+.placeholder { max-width: 640px; margin: 120px auto; padding: 0 24px; line-height: 1.6; }
+.placeholder h1 { font-size: 40px; margin: 0 0 12px; }
+.placeholder p { color: var(--muted); }
+.status-ok { color: var(--success); }
+.status-down { color: var(--danger); }

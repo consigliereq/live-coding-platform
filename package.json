@@ -1,0 +1,16 @@
+{
+  "name": "live-coding-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Платформа для технических собеседований: редактор кода, песочницы Docker, WebRTC и автотесты",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:web": "npm run dev -w @lcp/web",
+    "dev:api": "npm run dev -w @lcp/api",
+    "dev:runner": "npm run dev -w @lcp/runner",
+    "build": "npm run build --workspaces --if-present",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "engines": { "node": ">=20" }
+}
