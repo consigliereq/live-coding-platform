@@ -22,7 +22,7 @@ export function normalizeOutput(s: string): string {
     .trimEnd();
 }
 
-function statusOf(r: DockerResult): RunStatus {
+export function statusOf(r: DockerResult): RunStatus {
   if (r.timedOut) return 'timeout';
   if (r.outputExceeded) return 'output_limit';
   if (r.exitCode === 137) return 'memory_limit'; // SIGKILL от OOM killer

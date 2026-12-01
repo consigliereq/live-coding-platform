@@ -1,0 +1,99 @@
+# Продакшен-стенд: всё в контейнерах, наружу открыт только веб (порт WEB_PORT, по умолчанию 8080)
+# и coturn. Запуск: docker compose -f docker-compose.prod.yml up -d --build
+# Перед первым запуском соберите образы песочниц: npm run images:build -w @lcp/runner
+name: livecode-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lcp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lcp_prod_password}
+      POSTGRES_DB: lcp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lcp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: { context: ., dockerfile: deploy/api.Dockerfile }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://lcp:${POSTGRES_PASSWORD:-lcp_prod_password}@postgres:5432/lcp
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-too}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      TURN_SECRET: ${TURN_SECRET:-livecode-turn-dev-secret}
+      STUN_URLS: ${STUN_URLS:-stun:localhost:3478}
+      TURN_URLS: ${TURN_URLS:-turn:localhost:3478?transport=udp,turn:localhost:3478?transport=tcp}
+      SEED_DEMO: ${SEED_DEMO:-true}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  runner:
+    build: { context: ., dockerfile: deploy/runner.Dockerfile }
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379
+      RUNNER_CONCURRENCY: ${RUNNER_CONCURRENCY:-4}
+    volumes:
+      # доступ к Docker хоста, чтобы запускать песочницы рядом (sibling containers).
+      # В реальном продакшене — через docker-socket-proxy или отдельную машину для runner.
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      redis: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api: { condition: service_healthy }
+
+  coturn:
+    image: coturn/coturn:4.6
+    restart: unless-stopped
+    command:
+      - -n
+      - --log-file=stdout
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+      - --fingerprint
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-livecode-turn-dev-secret}
+      - --realm=livecode.local
+      # на сервере укажите публичный IP: --external-ip=<IP>; loopback разрешён только для локальной проверки
+      - --external-ip=${TURN_EXTERNAL_IP:-127.0.0.1}
+      - --allow-loopback-peers
+    ports:
+      - "3478:3478"
+      - "3478:3478/udp"
+      - "49160-49200:49160-49200/udp"
+
+volumes:
+  pgdata:

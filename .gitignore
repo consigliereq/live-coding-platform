@@ -11,3 +11,5 @@ coverage/
 .vscode/*
 !.vscode/extensions.json
 logs/
+playwright-report/
+test-results/

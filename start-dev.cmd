@@ -17,6 +17,8 @@ if errorlevel 1 (
 if not exist .env copy .env.example .env >nul
 rem закрываем окна от прошлого запуска, чтобы порты были свободны
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\kill-dev.ps1
+rem prod-стенд занимает те же порты coturn — останавливаем его
+docker compose -f docker-compose.prod.yml down >nul 2>&1
 
 echo [2/4] Устанавливаю зависимости...
 call npm install > logs\install.log 2>&1

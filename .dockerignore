@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.vite
+logs
+.git
+.env
+playwright-report
+test-results
+apps/e2e
