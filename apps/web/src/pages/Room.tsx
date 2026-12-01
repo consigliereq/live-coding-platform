@@ -3,9 +3,11 @@ import ReactMarkdown from 'react-markdown';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Logo } from '../components/Logo';
 import { api, errorText, freshUserToken, tokens } from '../lib/api';
-import { DIFFICULTY, FILE_NAME, initials, LANGUAGE_LABEL, MONACO_LANGUAGE, RUN_STATUS, TEST_STATUS, type Language } from '../lib/labels';
+import { DIFFICULTY, FILE_NAME, LANGUAGE_LABEL, MONACO_LANGUAGE, RUN_STATUS, TEST_STATUS, type Language } from '../lib/labels';
 import { CollabEditor, useRemoteCursorStyles } from '../room/CollabEditor';
+import { VideoPanel } from '../room/VideoPanel';
 import { usePeers, useYArray, useYjsRoom, useYMapValue } from '../room/useYjs';
+import { useWebRTC } from '../room/useWebRTC';
 
 type Role = 'interviewer' | 'candidate';
 
@@ -139,6 +141,7 @@ function RoomView({
   const sharedRuns = useYArray(runsArr);
   const peers = usePeers(collab?.provider);
   useRemoteCursorStyles(awareness);
+  const rtc = useWebRTC(session.id, getToken, !ended);
 
   const [tab, setTab] = useState<'problem' | 'tests' | 'notes'>('problem');
   const [consoleTab, setConsoleTab] = useState<'output' | 'tests'>('output');
@@ -311,8 +314,16 @@ function RoomView({
         </main>
 
         <aside className="room-right">
-          <Participants peers={peers} myId={awareness?.clientID} />
-          <div className="muted" style={{ fontSize: 12, textAlign: 'center' }}>Видеосвязь появится на следующем этапе</div>
+          <VideoPanel
+            me={{ name: me, role }}
+            localStream={rtc.localStream}
+            media={rtc.media}
+            mediaError={rtc.mediaError}
+            peers={rtc.peers}
+            onToggleMic={rtc.toggleMic}
+            onToggleCam={rtc.toggleCam}
+            onToggleScreen={rtc.toggleScreen}
+          />
           <Chat messages={chat} onSend={sendChat} disabled={readOnly} />
         </aside>
       </div>
@@ -419,25 +430,6 @@ function ConsolePanel(props: {
         </div>
       )}
     </section>
-  );
-}
-
-function Participants({ peers, myId }: { peers: { clientId: number; user?: { name: string; color: string; role: Role } }[]; myId?: number }) {
-  // один и тот же человек может открыть несколько вкладок — показываем по имени и роли
-  const unique = [...new Map(peers.map((p) => [`${p.user?.role}:${p.user?.name}`, p])).values()];
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {unique.map((p) => (
-        <div key={p.clientId} className="video-tile" style={{ height: 110 }}>
-          <div style={{ width: 52, height: 52, borderRadius: '50%', background: `${p.user!.color}33`, color: p.user!.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 18 }}>
-            {initials(p.user!.name)}
-          </div>
-          <span className="video-label">
-            {p.user!.name}{p.clientId === myId ? ' (вы)' : ''} · {p.user!.role === 'interviewer' ? 'интервьюер' : 'кандидат'}
-          </span>
-        </div>
-      ))}
-    </div>
   );
 }
 

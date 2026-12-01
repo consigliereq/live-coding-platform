@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service';
+import { SignalingService } from '../collab/signaling.service';
 import { YjsService } from '../collab/yjs.service';
 import type { Principal, UserPrincipal } from '../auth/types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,6 +21,7 @@ export class SessionsService {
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
     private readonly yjs: YjsService,
+    private readonly signaling: SignalingService,
   ) {}
 
   private appUrl() {
@@ -149,6 +151,7 @@ export class SessionsService {
     // код берём из живого документа редактора, если комната открыта
     const liveCode = await this.yjs.getCode(id);
     await this.yjs.markEnded(id);
+    this.signaling.closeRoom(id);
     return this.prisma.interviewSession.update({
       where: { id },
       data: { status: 'FINISHED', endedAt: new Date(), finalCode: liveCode ?? dto.finalCode ?? session.finalCode },

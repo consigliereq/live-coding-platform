@@ -4,6 +4,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { SignalingService } from './collab/signaling.service';
 import { YjsService } from './collab/yjs.service';
 
 async function bootstrap() {
@@ -24,6 +25,8 @@ async function bootstrap() {
 
   // WebSocket синхронизации кода: ws://host/yjs/<sessionId>?token=...
   app.get(YjsService).attach(app.getHttpServer());
+  // Сигнальный сервер WebRTC: ws://host/ws/rooms/<sessionId>?token=...
+  app.get(SignalingService).attach(app.getHttpServer());
 
   const port = Number(process.env.API_PORT ?? 3000);
   await app.listen(port);

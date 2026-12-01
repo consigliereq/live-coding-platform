@@ -28,5 +28,30 @@ services:
       timeout: 3s
       retries: 10
 
+  # TURN/STUN-сервер для WebRTC: ретранслирует видео, когда прямое соединение невозможно.
+  coturn:
+    image: coturn/coturn:4.6
+    restart: unless-stopped
+    command:
+      - -n
+      - --log-file=stdout
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+      - --fingerprint
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-livecode-turn-dev-secret}
+      - --realm=livecode.local
+      # только для локальной разработки: ретранслируемые адреса указывают на этот компьютер
+      - --external-ip=127.0.0.1
+      - --allow-loopback-peers
+    ports:
+      - "3478:3478"
+      - "3478:3478/udp"
+      - "49160-49200:49160-49200/udp"
+
 volumes:
   pgdata:

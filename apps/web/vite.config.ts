@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:3000',
       '/yjs': { target: 'ws://localhost:3000', ws: true },
+      '/ws/rooms': { target: 'ws://localhost:3000', ws: true },
     },
   },
   build: {

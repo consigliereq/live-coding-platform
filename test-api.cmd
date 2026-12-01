@@ -14,8 +14,7 @@ if errorlevel 1 (
 if not exist .env copy .env.example .env >nul
 
 echo [1/5] Останавливаю старые окна API и runner...
-taskkill /FI "WINDOWTITLE eq LCP API*" /T /F >nul 2>&1
-taskkill /FI "WINDOWTITLE eq LCP RUNNER*" /T /F >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\kill-dev.ps1
 
 echo [2/5] Устанавливаю зависимости...
 call npm install > logs\install.log 2>&1
@@ -31,8 +30,8 @@ call npm run db:migrate -w @lcp/api -- --name init
 call npm run db:seed -w @lcp/api > logs\seed.log 2>&1
 
 echo [4/5] Запускаю API и runner...
-start "LCP RUNNER" /min cmd /k "npm run dev:runner > logs\runner.log 2>&1"
-start "LCP API" /min cmd /k "npm run dev:api > logs\api.log 2>&1"
+start "LCP RUNNER" /min cmd /c "npm run dev:runner > logs\runner.log 2>&1"
+start "LCP API" /min cmd /c "npm run dev:api > logs\api.log 2>&1"
 
 echo [5/5] Прогоняю проверку API (до минуты ждём запуска)...
 call npm run test:smoke -w @lcp/api > logs\api-test.log 2>&1
