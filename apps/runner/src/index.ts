@@ -1,7 +1,3 @@
-// Сервис запуска кода. На этапе 3 здесь появятся:
-// - чтение задач из очереди Redis (BullMQ);
-// - запуск одноразовых Docker-контейнеров без сети и с лимитами;
-// - сбор stdout/stderr, времени и памяти, прогон тестов.
-import { LIMITS } from '@lcp/shared';
+import { startWorker } from './worker.js';
 
-console.log('runner: каркас запущен, лимиты по умолчанию:', LIMITS);
+startWorker();

@@ -5,10 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.json"
+    "start": "tsx src/index.ts",
+    "images:build": "tsx src/build-images.ts",
+    "try": "tsx src/cli.ts",
+    "test:security": "tsx src/security-test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@lcp/shared": "*"
+    "@lcp/shared": "*",
+    "bullmq": "^5.56.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

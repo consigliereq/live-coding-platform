@@ -3,9 +3,11 @@
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "types": ["node"]
+    "noEmit": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": { "@lcp/shared": ["../../packages/shared/src/index.ts"] },
+    "allowImportingTsExtensions": true
   },
   "include": ["src"]
 }

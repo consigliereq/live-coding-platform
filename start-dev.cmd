@@ -22,9 +22,10 @@ call npm install > logs\install.log 2>&1
 echo [3/4] Поднимаю Postgres и Redis...
 docker compose up -d > logs\infra.log 2>&1
 
-echo [4/4] Запускаю API и фронтенд в отдельных окнах...
+echo [4/4] Запускаю API, фронтенд и runner в отдельных окнах...
 start "LCP API" cmd /k "npm run dev:api > logs\api.log 2>&1"
 start "LCP WEB" cmd /k "npm run dev:web > logs\web.log 2>&1"
+start "LCP RUNNER" cmd /k "npm run dev:runner > logs\runner.log 2>&1"
 
 echo Готово. Фронтенд: http://localhost:5173  API: http://localhost:3000/api/health > logs\start.log
 echo Готово. Фронтенд: http://localhost:5173  API: http://localhost:3000/api/health
