@@ -15,6 +15,10 @@ if errorlevel 1 (
 )
 
 if not exist .env copy .env.example .env >nul
+rem закрываем окна от прошлого запуска, чтобы порты были свободны
+taskkill /FI "WINDOWTITLE eq LCP API*" /T /F >nul 2>&1
+taskkill /FI "WINDOWTITLE eq LCP WEB*" /T /F >nul 2>&1
+taskkill /FI "WINDOWTITLE eq LCP RUNNER*" /T /F >nul 2>&1
 
 echo [2/4] Устанавливаю зависимости...
 call npm install > logs\install.log 2>&1
@@ -25,10 +29,13 @@ call npm run db:deploy -w @lcp/api >> logs\infra.log 2>&1
 call npm run db:seed -w @lcp/api >> logs\infra.log 2>&1
 
 echo [4/4] Запускаю API, фронтенд и runner в отдельных окнах...
-start "LCP API" cmd /k "npm run dev:api > logs\api.log 2>&1"
-start "LCP WEB" cmd /k "npm run dev:web > logs\web.log 2>&1"
-start "LCP RUNNER" cmd /k "npm run dev:runner > logs\runner.log 2>&1"
+start "LCP API" /min cmd /k "npm run dev:api > logs\api.log 2>&1"
+start "LCP WEB" /min cmd /k "npm run dev:web > logs\web.log 2>&1"
+start "LCP RUNNER" /min cmd /k "npm run dev:runner > logs\runner.log 2>&1"
 
 echo Готово. Фронтенд: http://localhost:5173  API: http://localhost:3000/api/health > logs\start.log
 echo Готово. Фронтенд: http://localhost:5173  API: http://localhost:3000/api/health
-timeout /t 5 >nul
+echo Окна LCP API, LCP WEB и LCP RUNNER свёрнуты на панели задач — не закрывай их, пока работаешь.
+echo Остановить всё: stop-dev.cmd
+timeout /t 10 >nul
+rem timeout /t 5 >nul

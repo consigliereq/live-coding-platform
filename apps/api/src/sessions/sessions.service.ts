@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service';
+import { YjsService } from '../collab/yjs.service';
 import type { Principal, UserPrincipal } from '../auth/types';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateSessionDto, FeedbackDto, FinishSessionDto } from './dto/session.dto';
@@ -18,6 +19,7 @@ export class SessionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
+    private readonly yjs: YjsService,
   ) {}
 
   private appUrl() {
@@ -144,9 +146,12 @@ export class SessionsService {
   async finish(user: UserPrincipal, id: string, dto: FinishSessionDto) {
     const session = await this.load(user, id);
     if (session.status === 'FINISHED') throw new BadRequestException('Сессия уже завершена');
+    // код берём из живого документа редактора, если комната открыта
+    const liveCode = await this.yjs.getCode(id);
+    await this.yjs.markEnded(id);
     return this.prisma.interviewSession.update({
       where: { id },
-      data: { status: 'FINISHED', endedAt: new Date(), finalCode: dto.finalCode ?? session.finalCode },
+      data: { status: 'FINISHED', endedAt: new Date(), finalCode: liveCode ?? dto.finalCode ?? session.finalCode },
       select: { id: true, status: true, endedAt: true },
     });
   }

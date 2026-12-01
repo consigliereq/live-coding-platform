@@ -31,8 +31,8 @@ call npm run db:migrate -w @lcp/api -- --name init
 call npm run db:seed -w @lcp/api > logs\seed.log 2>&1
 
 echo [4/5] Запускаю API и runner...
-start "LCP RUNNER" cmd /k "npm run dev:runner > logs\runner.log 2>&1"
-start "LCP API" cmd /k "npm run dev:api > logs\api.log 2>&1"
+start "LCP RUNNER" /min cmd /k "npm run dev:runner > logs\runner.log 2>&1"
+start "LCP API" /min cmd /k "npm run dev:api > logs\api.log 2>&1"
 
 echo [5/5] Прогоняю проверку API (до минуты ждём запуска)...
 call npm run test:smoke -w @lcp/api > logs\api-test.log 2>&1

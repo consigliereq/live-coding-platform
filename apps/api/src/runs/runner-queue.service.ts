@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { Queue, QueueEvents } from 'bullmq';
 // Только типы: в рантайме API не загружает пакет @lcp/shared
-import type { ExecuteRequest, RunResult } from '@lcp/shared';
+import type { ExecuteRequest, RunResult } from '@lcp/shared' with { 'resolution-mode': 'import' };
 
 /** Должно совпадать с RUN_QUEUE из packages/shared. */
 const RUN_QUEUE = 'code-runs';

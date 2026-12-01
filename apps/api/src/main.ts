@@ -1,21 +1,18 @@
+import './load-env';
 import 'reflect-metadata';
-import { resolve } from 'node:path';
-import { config } from 'dotenv';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-
-// .env лежит в корне репозитория; npm запускает API из apps/api
-config({ path: resolve(process.cwd(), '../../.env') });
+import { AppModule } from './app.module';
+import { YjsService } from './collab/yjs.service';
 
 async function bootstrap() {
-  // AppModule импортируется после загрузки .env, чтобы модули видели переменные окружения
-  const { AppModule } = await import('./app.module');
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api');
   app.enableCors({ origin: process.env.APP_URL ?? 'http://localhost:5173', credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.enableShutdownHooks();
 
   const swagger = new DocumentBuilder()
     .setTitle('LiveCode API')
@@ -24,6 +21,9 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, swagger));
+
+  // WebSocket синхронизации кода: ws://host/yjs/<sessionId>?token=...
+  app.get(YjsService).attach(app.getHttpServer());
 
   const port = Number(process.env.API_PORT ?? 3000);
   await app.listen(port);

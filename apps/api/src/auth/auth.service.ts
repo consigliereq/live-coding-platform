@@ -85,7 +85,8 @@ export class AuthService {
       this.jwt.signAsync(payload, { expiresIn: ACCESS_TTL }),
       this.jwt.signAsync({ sub: user.id, typ: 'refresh' }, { secret: this.refreshSecret, expiresIn: REFRESH_TTL }),
     ]);
-    return { accessToken, refreshToken, user: this.publicUser(user) };
+    const organization = await this.prisma.organization.findUnique({ where: { id: user.organizationId } });
+    return { accessToken, refreshToken, user: this.publicUser({ ...user, organization: organization ?? undefined }) };
   }
 
   private publicUser(user: User & { organization?: { id: string; name: string } }) {
